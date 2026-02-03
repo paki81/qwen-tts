@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Simple wrapper for qwen-tts (like 'say' command)
+# Usage: qwen-say "Text to speak" [-s speaker] [-l language] [-i instruction]
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TTS="$SCRIPT_DIR/tts.py"
+
+# Defaults
+SPEAKER="${QWEN_TTS_SPEAKER:-Vivian}"
+LANGUAGE="${QWEN_TTS_LANGUAGE:-Italian}"
+OUTPUT="/tmp/qwen-say-$$.wav"
+
+# Parse args
+TEXT=""
+INSTRUCT=""
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        -s|--speaker) SPEAKER="$2"; shift 2 ;;
+        -l|--language) LANGUAGE="$2"; shift 2 ;;
+        -i|--instruct) INSTRUCT="$2"; shift 2 ;;
+        -o|--output) OUTPUT="$2"; shift 2 ;;
+        -*) echo "Unknown option: $1" >&2; exit 1 ;;
+        *) TEXT="$1"; shift ;;
+    esac
+done
+
+if [ -z "$TEXT" ]; then
+    echo "Usage: qwen-say \"Text\" [-s speaker] [-l language] [-i instruction]" >&2
+    exit 1
+fi
+
+# Build command
+CMD=("$TTS" "$TEXT" -s "$SPEAKER" -l "$LANGUAGE" -o "$OUTPUT")
+if [ -n "$INSTRUCT" ]; then
+    CMD+=(-i "$INSTRUCT")
+fi
+
+# Execute
+"${CMD[@]}" 2>/dev/null
+
+# Print path on success
+if [ $? -eq 0 ]; then
+    echo "$OUTPUT"
+fi

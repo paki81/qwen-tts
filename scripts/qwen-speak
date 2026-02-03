@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Quick wrapper for Qwen-TTS VoiceDesign
+# Usage: qwen-speak "Text" [voice_type] [emotion]
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VENV_PYTHON="$SCRIPT_DIR/../venv/bin/python3"
+TTS_SCRIPT="$SCRIPT_DIR/tts-voicedesign.py"
+REMOTE="${QWEN_TTS_REMOTE:-http://192.168.188.177:8765}"
+
+# Voice presets
+declare -A VOICES=(
+    ["female"]="A warm, gentle young Italian female voice with clear pronunciation"
+    ["male"]="A deep, authoritative Italian male voice"
+    ["cheerful"]="A cheerful, energetic young female voice"
+    ["narrator"]="A calm, professional narrator voice"
+    ["child"]="A playful young child voice"
+    ["elderly"]="An elderly wise Italian voice with experience"
+)
+
+# Parse args
+TEXT="$1"
+VOICE_TYPE="${2:-female}"
+INSTRUCT="$3"
+
+if [ -z "$TEXT" ]; then
+    echo "Usage: qwen-speak \"Text\" [female|male|cheerful|narrator|child|elderly] [instruction]"
+    echo ""
+    echo "Examples:"
+    echo "  qwen-speak \"Ciao!\" female"
+    echo "  qwen-speak \"Attenzione\" male \"speak slowly\""
+    echo "  qwen-speak \"Buongiorno\" cheerful \"with enthusiasm\""
+    exit 1
+fi
+
+# Get voice description
+VOICE_DESC="${VOICES[$VOICE_TYPE]}"
+if [ -z "$VOICE_DESC" ]; then
+    # Use as custom description if not a preset
+    VOICE_DESC="$VOICE_TYPE"
+fi
+
+# Build command
+CMD=("$VENV_PYTHON" "$TTS_SCRIPT" "$TEXT" --remote "$REMOTE" -v "$VOICE_DESC")
+
+if [ -n "$INSTRUCT" ]; then
+    CMD+=(-i "$INSTRUCT")
+fi
+
+# Execute
+"${CMD[@]}" 2>/dev/null
